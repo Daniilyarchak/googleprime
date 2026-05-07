@@ -122,16 +122,29 @@ function makeSlider(labels, opts = {}) {
     const widthPx = pxSize(opts.w || 1.0);
     wrap.style.width = widthPx + 'px';
 
+    // Масштабирование элементов слайдера от высоты окна
+    const labelFontPx = pxSize(0.035);   // ≈ 38 px на FullHD
+    const tickHeightPx = pxSize(0.04);   // ≈ 43 px
+    const trackHeightPx = pxSize(0.008); // ≈ 9 px
+    const markerSizePx = pxSize(0.03);   // ≈ 32 px
+    const labelWidthPx = pxSize(0.32);   // ≈ 345 px на FullHD — влезает «скорее не знаю»
+
     const track = document.createElement('div');
     track.className = 'slider-track';
+    track.style.height = trackHeightPx + 'px';
     wrap.appendChild(track);
 
     const marker = document.createElement('div');
     marker.className = 'slider-marker';
+    marker.style.width = markerSizePx + 'px';
+    marker.style.height = markerSizePx + 'px';
+    marker.style.top = (-markerSizePx/2 + trackHeightPx/2) + 'px';
     track.appendChild(marker);
 
     const labelsRow = document.createElement('div');
     labelsRow.className = 'slider-labels';
+    labelsRow.style.height = (labelFontPx * 2.5) + 'px';
+    labelsRow.style.marginTop = (tickHeightPx * 0.6) + 'px';
     wrap.appendChild(labelsRow);
 
     const N = labels.length;
@@ -140,17 +153,24 @@ function makeSlider(labels, opts = {}) {
       const tick = document.createElement('div');
       tick.className = 'slider-tick';
       tick.style.left = (t * 100) + '%';
+      tick.style.height = tickHeightPx + 'px';
+      tick.style.top = (-tickHeightPx/2 + trackHeightPx/2) + 'px';
+      tick.style.width = Math.max(2, Math.round(pxSize(0.004))) + 'px';
       track.appendChild(tick);
 
       const lab = document.createElement('div');
       lab.className = 'slider-label';
       lab.textContent = labels[i];
       lab.style.left = (t * 100) + '%';
+      lab.style.fontSize = labelFontPx + 'px';
+      lab.style.width = labelWidthPx + 'px';
       labelsRow.appendChild(lab);
     }
 
     const hit = document.createElement('div');
     hit.className = 'slider-hit';
+    hit.style.top = (-tickHeightPx) + 'px';
+    hit.style.bottom = (-tickHeightPx) + 'px';
     track.appendChild(hit);
 
     const startTime = performance.now();
@@ -159,8 +179,6 @@ function makeSlider(labels, opts = {}) {
     function pickFromX(clientX) {
       const rect = track.getBoundingClientRect();
       const t = (clientX - rect.left) / rect.width;
-      // PsychoPy SliderComponent с granularity=0 даёт непрерывный ответ.
-      // Возвращаем непрерывное значение в диапазоне [1..N], округлённое до 0.001.
       const continuousVal = 1 + t * (N - 1);
       chosen = Math.max(1, Math.min(N, Math.round(continuousVal * 1000) / 1000));
       marker.style.display = 'block';
@@ -187,6 +205,19 @@ function waitFrames(n) {
   return new Promise(resolve => {
     let i = 0;
     function tick() { i++; if (i >= n) resolve(); else requestAnimationFrame(tick); }
+    requestAnimationFrame(tick);
+  });
+}
+// Точное ожидание ≤ N мс. Использует requestAnimationFrame, чтобы не блокировать UI,
+// но опирается на performance.now() для замера. Минимальная фактическая задержка —
+// 1 кадр монитора (~16.7 мс на 60 Гц, ~6.9 мс на 144 Гц). Это физический предел браузера.
+function waitMsExact(ms) {
+  return new Promise(resolve => {
+    const t0 = performance.now();
+    function tick() {
+      if (performance.now() - t0 >= ms) resolve();
+      else requestAnimationFrame(tick);
+    }
     requestAnimationFrame(tick);
   });
 }
@@ -339,7 +370,7 @@ async function routineRavilno2(cond, idx) {
   const slider_2_started = expClock.t();
   const sliderRes = await makeSlider(
     ['точно не знаю', 'скорее не знаю', 'скорее знаю', 'точно знаю'],
-    { x: 0, y: -0.3, w: 0.5 }
+    { x: 0, y: -0.3, w: 1.0 }
   );
   const ravilno2_stopped = expClock.t();
 
@@ -492,14 +523,15 @@ async function routineZnanie1(cond, idx) {
 
 /* ============== ROUTINE: praim3 + znanie2 + sure (основная 2 — С ПРАЙМИНГОМ) ============== */
 async function routineMain2(cond, idx) {
-  /* Тайминги: 2с пустого экрана → 50 мс прайм → 1.5 с шумовая маска. */
+  /* Тайминги: 2с пустого экрана → 5 мс прайм → 1.5 с шумовая маска.
+     Для прайма 5 мс используем waitMsExact (минимум — 1 кадр монитора). */
   clearStage();
   const praim3_started = expClock.t();
   await waitMs(2000);
 
   const prime = makeText(cond.praim, { heightPx: pxSize(0.1) });
   const text_13_started = expClock.t();
-  await waitMs(50);
+  await waitMsExact(5);
   prime.remove();
   const text_13_stopped = expClock.t();
 
@@ -684,7 +716,8 @@ function downloadCSV() {
   const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
-  const safeId = (STATE.participantId || 'anon').replace(/[^a-zA-Z0-9_-]/g, '_');
+  const safeId = (STATE.participantId || 'anon')
+    .replace(/[\\\/:*?"<>|\s]+/g, '_');  // запрещённые в Windows + пробелы → _
   // Имя в стиле PsychoPy: <id>_<expName>_<date>.csv
   a.download = `${safeId}_googleprime_${STATE.dateLabel}.csv`;
   a.href = url;
@@ -750,12 +783,18 @@ async function runExperiment() {
 
 /* ============== Старт ============== */
 document.getElementById('start-btn').addEventListener('click', async () => {
-  const pid = document.getElementById('pid').value.trim();
-  if (!pid) { alert('Введи код участника, пожалуйста.'); return; }
-  STATE.participantId = pid;
+  const pname = document.getElementById('pname').value.trim();
+  const pdate = document.getElementById('pdate').value.trim();
+  const age = document.getElementById('age').value.trim();
+  if (!pname) { alert('Введи имя, пожалуйста.'); return; }
+  if (!pdate) { alert('Введи дату прохождения, пожалуйста.'); return; }
+  if (!age) { alert('Введи возраст, пожалуйста.'); return; }
+  // participantId теперь "Имя_Дата" — будет использовано в имени CSV-файла
+  STATE.participantId = pname + '_' + pdate;
   STATE.gender = document.getElementById('gender')?.value.trim() || '';
-  STATE.birthdate = document.getElementById('birthdate')?.value.trim() || '';
-  STATE.age = document.getElementById('age')?.value.trim() || '';
+  STATE.age = age;
+  // В колонку CSV "Дата" пишем введённую дату прохождения.
+  STATE.birthdate = pdate;
 
   try { await document.documentElement.requestFullscreen(); } catch (e) { console.warn('Fullscreen denied:', e); }
 

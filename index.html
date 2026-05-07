@@ -45,36 +45,37 @@
   }
   .slider-track {
     position: relative;
-    height: 4px;
+    height: 6px;
     background: #000;
     margin-top: 10px;
   }
   .slider-tick {
     position: absolute;
-    top: -8px;
-    width: 2px;
-    height: 20px;
+    top: -10px;
+    width: 3px;
+    height: 26px;
     background: #000;
     transform: translateX(-50%);
   }
   .slider-labels {
     position: relative;
-    margin-top: 8px;
-    height: 40px;
+    margin-top: 14px;
+    height: 60px;
   }
   .slider-label {
     position: absolute;
     transform: translateX(-50%);
-    font-size: 14px;
+    font-size: 20px;
     text-align: center;
-    width: 140px;
+    width: 200px;
     color: #000;
+    line-height: 1.2;
   }
   .slider-marker {
     position: absolute;
-    top: -8px;
-    width: 14px;
-    height: 14px;
+    top: -11px;
+    width: 22px;
+    height: 22px;
     background: #d33;
     border-radius: 50%;
     transform: translate(-50%, 0);
@@ -83,7 +84,7 @@
   }
   .slider-hit {
     position: absolute;
-    inset: -20px 0 -20px 0;
+    inset: -25px 0 -25px 0;
     cursor: pointer;
   }
 
@@ -134,25 +135,24 @@
 <body>
 
 <div id="intake">
-  <h1>Эксперимент «Google и прайминг»</h1>
-  <p style="max-width: 600px; text-align: center; line-height: 1.5;">
-    Перед началом введи свой код участника (любой, например инициалы и дату рождения).
+  <p style="max-width: 600px; text-align: center; line-height: 1.5; margin-top: 40px;">
+    Перед началом введи имя и дату прохождения эксперимента (например, 07.05.2026).<br>
     После завершения скачается CSV-файл с твоими ответами.
   </p>
   <div class="row">
-    <label for="pid">Код участника:</label>
-    <input id="pid" autocomplete="off" placeholder="например, AB_1995">
+    <label for="pname">Имя:</label>
+    <input id="pname" autocomplete="off" placeholder="например, Иван">
+  </div>
+  <div class="row">
+    <label for="pdate">Дата прохождения:</label>
+    <input id="pdate" autocomplete="off" placeholder="07.05.2026">
   </div>
   <div class="row">
     <label for="gender">Пол:</label>
     <input id="gender" autocomplete="off" placeholder="м / ж" style="width:120px">
   </div>
   <div class="row">
-    <label for="birthdate">Дата рождения:</label>
-    <input id="birthdate" autocomplete="off" placeholder="ДД.ММ.ГГГГ">
-  </div>
-  <div class="row">
-    <label for="age">Возраст (опционально):</label>
+    <label for="age">Возраст:</label>
     <input id="age" type="number" min="10" max="99" placeholder="">
   </div>
   <button id="start-btn">Начать (полный экран)</button>
