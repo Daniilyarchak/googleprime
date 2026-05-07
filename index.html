@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>Эксперимент: Google и прайминг</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%;
+    background: #ffffff;
+    color: #000000;
+    font-family: Arial, sans-serif;
+    overflow: hidden;
+    cursor: default;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  #stage {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;  /* сам stage не ловит клики — только дочерние .clickable / интерактивные */
+  }
+  /* Все слои абсолютны и центрированы по оси экрана. Координаты PsychoPy
+     'height' units мы переводим в px относительно высоты вьюпорта. */
+  .layer {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    text-align: center;
+    pointer-events: none;
+  }
+  .layer.clickable { pointer-events: auto; cursor: pointer; }
+  .layer img { display: block; }
+
+  /* Слайдер — pointer-events:auto, иначе унаследует none от #stage */
+  .slider-wrap {
+    position: absolute;
+    left: 50%;
+    transform: translate(-50%, 0);
+    pointer-events: auto;
+  }
+  .slider-track {
+    position: relative;
+    height: 4px;
+    background: #000;
+    margin-top: 10px;
+  }
+  .slider-tick {
+    position: absolute;
+    top: -8px;
+    width: 2px;
+    height: 20px;
+    background: #000;
+    transform: translateX(-50%);
+  }
+  .slider-labels {
+    position: relative;
+    margin-top: 8px;
+    height: 40px;
+  }
+  .slider-label {
+    position: absolute;
+    transform: translateX(-50%);
+    font-size: 14px;
+    text-align: center;
+    width: 140px;
+    color: #000;
+  }
+  .slider-marker {
+    position: absolute;
+    top: -8px;
+    width: 14px;
+    height: 14px;
+    background: #d33;
+    border-radius: 50%;
+    transform: translate(-50%, 0);
+    pointer-events: none;
+    display: none;
+  }
+  .slider-hit {
+    position: absolute;
+    inset: -20px 0 -20px 0;
+    cursor: pointer;
+  }
+
+  /* Шумовая маска (grating заменим на «снежок») */
+  #mask-canvas {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    image-rendering: pixelated;
+  }
+
+  /* Стартовый экран сбора метаданных */
+  #intake {
+    position: fixed;
+    inset: 0;
+    background: #fff;
+    z-index: 100;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+    padding: 40px;
+  }
+  #intake h1 { font-size: 22px; font-weight: 600; }
+  #intake input {
+    font-size: 16px; padding: 8px 12px;
+    border: 1px solid #888; border-radius: 4px;
+    width: 280px;
+  }
+  #intake button {
+    font-size: 16px; padding: 10px 20px;
+    background: #2a6df4; color: #fff; border: 0; border-radius: 4px;
+    cursor: pointer;
+  }
+  #intake button:hover { background: #1e5ad8; }
+  #intake .row { display: flex; flex-direction: column; gap: 4px; align-items: flex-start; }
+  #intake label { font-size: 13px; color: #444; }
+
+  #fs-warn {
+    position: fixed; top: 10px; left: 50%; transform: translateX(-50%);
+    background: #ffe3a3; padding: 8px 14px; border-radius: 4px;
+    font-size: 13px; display: none; z-index: 999;
+  }
+</style>
+</head>
+<body>
+
+<div id="intake">
+  <h1>Эксперимент «Google и прайминг»</h1>
+  <p style="max-width: 600px; text-align: center; line-height: 1.5;">
+    Перед началом введи свой код участника (любой, например инициалы и дату рождения).
+    После завершения скачается CSV-файл с твоими ответами.
+  </p>
+  <div class="row">
+    <label for="pid">Код участника:</label>
+    <input id="pid" autocomplete="off" placeholder="например, AB_1995">
+  </div>
+  <div class="row">
+    <label for="gender">Пол:</label>
+    <input id="gender" autocomplete="off" placeholder="м / ж" style="width:120px">
+  </div>
+  <div class="row">
+    <label for="birthdate">Дата рождения:</label>
+    <input id="birthdate" autocomplete="off" placeholder="ДД.ММ.ГГГГ">
+  </div>
+  <div class="row">
+    <label for="age">Возраст (опционально):</label>
+    <input id="age" type="number" min="10" max="99" placeholder="">
+  </div>
+  <button id="start-btn">Начать (полный экран)</button>
+  <p style="font-size: 12px; color: #666; max-width: 600px; text-align: center;">
+    Для корректных таймингов прайма браузер должен быть в полноэкранном режиме.
+    Закрой все лишние вкладки и приложения.
+  </p>
+</div>
+
+<div id="fs-warn">⚠ Полноэкранный режим выключен. Нажми F11 или перезапусти.</div>
+<div id="stage"></div>
+
+<script src="experiment.js"></script>
+</body>
+</html>
